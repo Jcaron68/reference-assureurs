@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Référence Assureurs — Méthodes de paiement</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Segoe UI, Arial, sans-serif; background: #f5f5f5; color: #1a1a1a; padding: 1.5rem; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; color: #1a1a1a; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 1.25rem; }
+  .search-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .search-bar input { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #d0d0d0; border-radius: 6px; background: #fff; color: #1a1a1a; font-size: 14px; font-family: inherit; outline: none; }
+  .search-bar input:focus { border-color: #0078d4; box-shadow: 0 0 0 2px rgba(0,120,212,0.15); }
+  .filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; border: 1px solid #d0d0d0; border-radius: 99px; background: #fff; color: #555; font-size: 13px; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+  .filter-btn:hover { background: #f0f0f0; }
+  .filter-btn.active { background: #deecf9; color: #0052a3; border-color: #0078d4; font-weight: 500; }
+  .count { font-size: 13px; color: #888; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+  .card:hover { border-color: #b0b0b0; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .card.open { border-color: #0078d4; }
+  .card-header { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card.open .card-header { border-bottom: 1px solid #e8e8e8; }
+  .card-name { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .badge-perso { background: #deecf9; color: #0052a3; }
+  .badge-comm { background: #dff6dd; color: #1a6e1a; }
+  .badge-both { background: #fff4ce; color: #7a5c00; }
+  .badge-nautique { background: #fde7e9; color: #8c1a22; }
+  .card-preview { padding: 0 16px 12px; font-size: 13px; color: #888; }
+  .card-body { display: none; padding: 12px 16px 16px; }
+  .card.open .card-body { display: block; }
+  .section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 6px; }
+  .section-title:first-child { margin-top: 0; }
+  .big-section { font-size: 12px; font-weight: 700; color: #0078d4; text-transform: uppercase; letter-spacing: 0.05em; margin: 16px 0 8px; padding: 4px 8px; background: #deecf9; border-radius: 4px; }
+  .row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+  .row-label { color: #666; min-width: 150px; flex-shrink: 0; }
+  .row-val { color: #1a1a1a; flex: 1; line-height: 1.5; }
+  .methods { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .method-tag { background: #f4f4f4; border: 1px solid #e0e0e0; border-radius: 4px; padding: 3px 8px; font-size: 12px; color: #444; }
+  .honoraires { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .hon-box { background: #f8f8f8; border: 1px solid #e8e8e8; border-radius: 6px; padding: 8px 10px; }
+  .hon-label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .hon-rows { font-size: 13px; color: #1a1a1a; line-height: 1.7; }
+  .note { font-size: 12px; color: #555; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 8px 10px; margin-top: 8px; line-height: 1.6; }
+  .lien-box { font-size: 12px; margin-bottom: 6px; }
+  .lien-box a { color: #0078d4; text-decoration: none; }
+  .lien-box a:hover { text-decoration: underline; }
+  .chevron { font-size: 11px; color: #aaa; transition: transform 0.2s; flex-shrink: 0; }
+  .card.open .chevron { transform: rotate(180deg); }
+  .no-results { text-align: center; color: #aaa; padding: 3rem 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>📋 Référence Assureurs</h1>
+<p class="subtitle">Méthodes de paiement, frais PPA, NSF et honoraires — Confidentiel usage interne</p>
+
+<div class="search-bar">
+  <input type="text" id="search" placeholder="🔍  Rechercher un assureur..." oninput="render()">
+  <div class="filter-btns">
+    <button class="filter-btn active" onclick="setFilter('all', this)">Tous</button>
+    <button class="filter-btn" onclick="setFilter('perso', this)">Ligne personnelle</button>
+    <button class="filter-btn" onclick="setFilter('comm', this)">Ligne commerciale</button>
+    <button class="filter-btn" onclick="setFilter('nautique', this)">Nautique</button>
+  </div>
+</div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const assureurs = [
+  {
+    nom: "Aviva",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Carte de crédit (complet)", "PPA (12)", "Institution financière", "Paiement échelonné (2-3-4) — client contacte perception Aviva", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%",
+      ppa_delai: "Report PPA : 6 jours ouvrables",
+      nsf: "50$ — Arrêt paiement = annulation; Compte gelé/fermé = 2 semaines pour nouvelle info; 2e tentative 4 jrs ouvrables sans frais si PPA fonctionne",
+      reprise: "1er NSF : reprise dans 30 jours avec frais NSF — 2e NSF = annulation sans préavis — Max 1 NSF / 12 mois",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "N.A : 35$\nRen. : 30$\nAv. : n/a\nAnn. : n/a",
+      remise: "Prime complet + 60$ frais réinstallation + 50$ NSF (si en PPA)",
+      lien: "https://www.aviva.ca/fr/paiement/"
+    },
+    comm: {
+      methodes: ["Voir ligne personnelle"],
+      ppa_frais: "Voir ligne personnelle",
+      note: "Mêmes modalités que la ligne personnelle."
+    }
+  },
+  {
+    nom: "Intact",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Chèque (1 sans frais ou 2 avec 20$, le 2e payable 60 jours suivants)", "PPA (1, 2, 3, 4 ou 12)", "Institution financière (complet)", "Paiement agence"],
+      ppa_frais: "12 PPA : 1,75% — 1-4 PPA : 0%",
+      ppa_delai: "Report PPA : 3 jours ouvrables — Max 3 reports/terme",
+      nsf: "40$",
+      reprise: "2 semaines suivant le NSF (sauf si 1er paiement de nouvelle affaire : aucune reprise)",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "(voir Gobrio pour certains cas)",
+      remise: "40$",
+      note: "Gobrio : frais PPA et délais gérés via Gobrio. Contacter AP pour certaines options de paiement."
+    },
+    comm: {
+      methodes: ["Chèque ou Internet (complet)", "PPA (1, 3 ou 12) — si 3 PPA : 90 jours d'intervalle", "Carte de crédit / AMEX (complet)", "Paiement agence"],
+      ppa_frais: "1 PPA : 0% — 3 PPA : 1% — 12 PPA : 1,75%",
+      ppa_delai: "Si annulation non-paiement, doit payer les 2 NSF + le mois suivant + 40$ (reste en PPA)"
+    }
+  },
+  {
+    nom: "Wawanesa",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Chèque (1, 2 ou 3 versements)", "Carte de crédit en ligne (1, 2 ou 3 versements)", "PPA (12)", "Institution financière", "Paiement agence"],
+      ppa_frais: "12 PPA : 3% — 2 versements : 5$ — 3 versements : 10$",
+      ppa_delai: "Report PPA : 2 jours ouvrables, 1 fois/terme — Changement date PPA : en tout temps",
+      nsf: "40$ — 1er NSF sans frais : 2e tentative 2-5 jours ouvrables — 2e NSF (avec frais) : intention d'annulation envoyée au client",
+      reprise: "Analyse cas par cas — Frais NSF applicables si remise approuvée",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      remise: "Analyse pour voir possibilité — frais NSF applicables si oui"
+    },
+    comm: {
+      methodes: ["Voir ligne personnelle"],
+      ppa_frais: "Voir ligne personnelle"
+    }
+  },
+  {
+    nom: "Economical",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Chèque (3 versements : 40%-30%-30%)", "Carte de crédit (1 ou 3 versements)", "PPA (12)", "Institution financière (1 ou 3 versements)", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%",
+      ppa_delai: "Report PPA : 14 jours ouvrables — 1x / terme seulement — si reprise change PPA : 7 jours (renseignement invalide/expiré)",
+      nsf: "25$ — Reprise 3 jours ouvrables après NSF",
+      reprise: "3 jours ouvrables — si ne fonctionne pas = 7 jours (renseignement invalide ou expiré)",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "",
+      remise: "Si payé dans les délais, police non annulée",
+      note: "Toute modification de paiement doit se faire à l'équipe de production au moins 21 jours avant la date de renouvellement."
+    },
+    comm: {
+      methodes: ["Voir ligne personnelle"],
+      ppa_frais: "Voir ligne personnelle"
+    }
+  },
+  {
+    nom: "Promutuel — Verchère-Les Forges",
+    type: ["perso"],
+    perso: {
+      methodes: ["PPA (1, 4 ou 12)", "Institution financière (max 4 paiements consécutifs)", "Paiement agence"],
+      ppa_frais: "1 ou 4 PPA : 0% — 12 PPA : 3%",
+      ppa_delai: "Report PPA : 15 jours sans frais — 25$ tout autre report",
+      nsf: "30$",
+      reprise: "1er NSF : 15 jours plus tard — 2e NSF : annulation sans préavis",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "",
+      remise: "Aucune remise en vigueur"
+    }
+  },
+  {
+    nom: "Promutuel — Lanaudière",
+    type: ["perso"],
+    perso: {
+      methodes: ["Chèque (max 4 versements consécutifs)", "PPA (1, 4 ou 12)", "Institution financière (max 4 paiements consécutifs)", "Paiement agence", "Carte de crédit (exception seulement, pour payer rapidement avant annulation)"],
+      ppa_frais: "1 ou 4 PPA : 0% — 12 PPA : 5%",
+      ppa_delai: "Report PPA : 5 jours ouvrables, sans frais — 10$ tout autre report",
+      nsf: "30$",
+      reprise: "1er NSF : 15 jours plus tard — 2e NSF : cas par cas — Nouvelle affaire : 1er NSF annulé",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "",
+      remise: "À référer"
+    }
+  },
+  {
+    nom: "L'Unique",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["1 chèque (complet)", "Carte de crédit (complet)", "Institution financière (1, 2 ou 3 paiements consécutifs)", "PPA (1, 2, 3 ou 12)", "Paiement agence"],
+      ppa_frais: "12 PPA : 3% — 1 à 3 PPA : 0%",
+      ppa_delai: "Report PPA : 3 jours ouvrables",
+      nsf: "35$ — Max 3 NSF/année espacés — 2 consécutifs = annulation automatique",
+      reprise: "6 jours ouvrables après date prélevée — si ne passe pas, repasse le mois suivant avec frais + mois en cours",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      remise: "35$ si approuvé",
+      lien: "https://lunique.qc.ca"
+    },
+    comm: {
+      methodes: ["Voir ligne personnelle"],
+      ppa_frais: "Voir ligne personnelle"
+    }
+  },
+  {
+    nom: "Optimum",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["PPA (12)", "Paiement agence"],
+      ppa_frais: "12 PPA : 4%",
+      ppa_delai: "Report PPA : 8 jours ouvrables",
+      nsf: "0$",
+      reprise: "1er NSF : reprise dans 12 jours — 2e NSF : solde complet à payer — 2 NSF consécutifs : annulation",
+      hon_agence: "N.A : 55$\nRen. : 40$\nAv. : 30$\nAnn. : 40$",
+      hon_directe: "",
+      remise: "Pas de remise en vigueur possible. Si solde complet payé, on peut faire une nouvelle police."
+    },
+    comm: {
+      methodes: ["PPA (12)", "Paiement agence"],
+      ppa_frais: "12 PPA : 4%",
+      ppa_delai: "Report PPA : 8 jours ouvrables",
+      nsf: "0$",
+      reprise: "Mêmes règles que ligne personnelle"
+    }
+  },
+  {
+    nom: "Échelon",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Carte de crédit (1 ou 12 PPA)", "PPA (1 ou 12)", "Chèque (seulement en agence)", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%",
+      ppa_delai: "Report PPA : 5 jours ouvrables",
+      nsf: "1er NSF sans frais, repris 1 semaine après — 2e NSF : avis paiement + 35$",
+      reprise: "5 à 6 jours ouvrables",
+      hon_agence: "N.A : 55$\nRen. : 40$",
+      hon_directe: "N.A : 55$\nRen. : 40$",
+      remise: "À référer. Paiement complet requis.",
+      note: "Sauf agence 0178-19 (Pierre Leduc) : aucun frais honoraire."
+    },
+    comm: {
+      methodes: ["Carte de crédit (1 ou 12 PPA)", "PPA (1 ou 12)", "Chèque (seulement en agence)", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%"
+    }
+  },
+  {
+    nom: "Pafco",
+    type: ["perso"],
+    perso: {
+      methodes: ["PPA (10)", "Chèque (complet)", "Carte de crédit (complet)", "Paiement agence"],
+      ppa_frais: "10 PPA : 5%",
+      ppa_delai: "Non-disponible",
+      nsf: "50$ + frais de gestion 7$ supplémentaire si 2e tentative ne fonctionne pas",
+      reprise: "4 jours ouvrables",
+      hon_agence: "N.A : 55$\nRen. : 40$",
+      hon_directe: "N.A : 55$\nRen. : 40$",
+      remise: "Nouvelle police si prime acquise payée. Remise en vigueur possible si date d'annulation finale pas dépassée."
+    }
+  },
+  {
+    nom: "CIME",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Carte de crédit (complet)", "PPA le 15 de chaque mois", "Chèque agence (pas recommandé)", "Paiement agence"],
+      ppa_frais: "Selon le calendrier de l'assureur",
+      ppa_delai: "Report : 3 jours ouvrables",
+      nsf: "40$",
+      reprise: "30 jours",
+      hon_agence: "N.A : 100$\nAnn. : 0$",
+      hon_directe: "N.A : 100$\nAnn. : 0$",
+      remise: "À référer"
+    }
+  },
+  {
+    nom: "Orbite (via Aviva)",
+    type: ["perso"],
+    perso: {
+      methodes: ["Carte de crédit (complet)", "PPA (12) — prime min. 200$ + taxes", "Institution financière", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%",
+      ppa_delai: "Report PPA : 10 jours ouvrables",
+      nsf: "50$",
+      reprise: "1er NSF repris le mois d'après en même temps que le prochain PPA + frais — 2e NSF = annulation sans préavis",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "",
+      remise: "Possible si date effective de résiliation pas passée et paiement complet et sécurisé reçu avant date d'annulation",
+      lien: "https://www.aviva.com"
+    }
+  },
+  {
+    nom: "Primaco",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Carte de crédit (complet) + 3% frais", "1 PPA", "6 PPA", "11 PPA (2 premiers ensemble + 10)", "12 PPA"],
+      ppa_frais: "Propre à chaque contrat",
+      ppa_delai: "Jusqu'à la veille du retrait (avant 23h59)",
+      nsf: "1 000$ et moins / PPA = 45$ — Plus de 1 000$ / PPA = 95$ + 1% du montant revenant NSF",
+      reprise: "10 jours",
+      hon_agence: "Selon l'assureur",
+      hon_directe: "",
+      remise: "—",
+      lien: "https://primaco.ca/"
+    }
+  },
+  {
+    nom: "Estrie Richelieu",
+    type: ["comm"],
+    comm: {
+      methodes: ["PPA (12)", "Paiement agence"],
+      ppa_frais: "0$",
+      ppa_delai: "Report PPA : 2 jours ouvrables — Délai max 1 mois",
+      nsf: "Aucun",
+      reprise: "Entente doit être prise avec le client",
+      hon_agence: "N.A : 55$\nRen. : 40$\nAv. : 30$\nAnn. : 40$",
+      hon_directe: "N.A : 55$\nRen. : 40$\nAv. : 30$\nAnn. : 40$",
+      remise: "À référer"
+    }
+  },
+  {
+    nom: "Pacific Marine",
+    type: ["nautique"],
+    perso: {
+      methodes: ["Carte de crédit (1 ou PPA)", "PPA (10 PPA — prime min. 500$, 1er versement 20% + 9 versements, 6 choix de date : 1-7-14-16-21-28)", "Paiement agence", "Virement Interac (1 paiement) — accounting@pacificmarine.ca + no de police dans le mémo", "Paiement facture en ligne — choisir Pacific Marine comme bénéficiaire, no de police = no compte client"],
+      ppa_frais: "5% + 25$ frais administratif",
+      ppa_delai: "—",
+      nsf: "35$",
+      reprise: "2e tentative environ 1 semaine après la date prévue — Remise possible jusqu'à 30 jours après annulation (peut passer à l'analyse). Pas de PPA après remise, 1 seul paiement.",
+      hon_agence: "N.A : 35$ + 50$ frais adm. assureur (Navipro, sauf haute performance/navigation dans le sud) ou 35$ (Express)\nRen. : 30$ + 50$ (Navipro) ou 35$ (Express)\nAv. : 25$\nAnn. : 30$ + 50$ frais adm. + 150$ prime non-remboursable",
+      hon_directe: "Mêmes montants que l'agence",
+      remise: "Possible jusqu'à 30 jours, sous analyse",
+      lien: "https://pacificmarine.ca/fr/effectuer-un-paiement/"
+    }
+  },
+  {
+    nom: "April Marine",
+    type: ["nautique"],
+    perso: {
+      methodes: ["Paiement agence"],
+      ppa_frais: "—",
+      ppa_delai: "—",
+      nsf: "—",
+      reprise: "—",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "N.A : 35$\nRen. : 30$\nAv. : n/a\nAnn. : n/a",
+      remise: "—"
+    }
+  },
+  {
+    nom: "Passion Nautique (Aviva)",
+    type: ["nautique"],
+    perso: {
+      methodes: ["Carte de crédit (complet)", "PPA (12)", "Institution financière", "Paiement échelonné (2-3-4) — client contacte perception Aviva directement", "Paiement agence"],
+      ppa_frais: "12 PPA : 3%",
+      ppa_delai: "Report PPA : 6 jours ouvrables",
+      nsf: "50$ — Arrêt paiement = annulation — Compte gelé/fermé = 2 semaines pour nouvelle info — 2e tentative 4 jrs ouvrables sans frais si PPA fonctionne",
+      reprise: "1er NSF : reprise dans 30 jours avec frais NSF — 2e NSF = annulation sans préavis — Max 1 NSF / 12 mois",
+      hon_agence: "N.A : 35$\nRen. : 30$\nAv. : 25$\nAnn. : 30$",
+      hon_directe: "",
+      remise: "Prime complet + 60$ frais réinstallation + 50$ NSF (si en PPA)",
+      lien: "https://www.aviva.ca/fr/paiement/"
+    }
+  },
+  {
+    nom: "Assur Titre",
+    type: ["perso"],
+    perso: {
+      methodes: ["1 paiement carte de crédit sur leur site"],
+      ppa_frais: "—",
+      ppa_delai: "—",
+      nsf: "—",
+      reprise: "—",
+      hon_agence: "N.A : 35$",
+      hon_directe: "",
+      remise: "—",
+      lien: "https://www.assurtitre.com/"
+    }
+  },
+  {
+    nom: "Autres assureurs non listés",
+    type: ["perso", "comm"],
+    perso: {
+      methodes: ["Selon les modalités de l'assureur"],
+      ppa_frais: "Selon les modalités de l'assureur",
+      ppa_delai: "Selon les modalités de l'assureur",
+      nsf: "Selon les modalités de l'assureur",
+      reprise: "Selon les modalités de l'assureur",
+      hon_agence: "N.A : 55$\nRen. : 40$\nAv. : 30$\nAnn. : 40$",
+      hon_directe: "N.A : 55$\nRen. : 40$\nAv. : 30$\nAnn. : 40$",
+      remise: "À référer",
+      note: "Pour polices à commission réduite : calculer la différence de commission et charger en honoraires additionnels. Exemple : prime de 1 000$ avec commission de 15% en habitation (normalement 20%) → 5% × 1 000$ = 50$ frais additionnel. Ne pas oublier les frais professionnels de l'assureur à ajouter lors de la confirmation de prime."
+    }
+  }
+];
+
+let currentFilter = 'all';
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function getBadge(a) {
+  if (a.type.includes('nautique')) return '<span class="badge badge-nautique">Nautique</span>';
+  if (a.type.includes('perso') && a.type.includes('comm')) return '<span class="badge badge-both">Perso &amp; commerciale</span>';
+  if (a.type.includes('perso')) return '<span class="badge badge-perso">Ligne personnelle</span>';
+  return '<span class="badge badge-comm">Ligne commerciale</span>';
+}
+
+function renderData(d, label) {
+  if (!d) return '';
+  let html = '';
+  if (label) html += '<div class="big-section">' + label + '</div>';
+  if (d.methodes && d.methodes.length) {
+    html += '<div class="section-title">Méthodes de paiement</div><div class="methods">';
+    d.methodes.forEach(function(m) { html += '<span class="method-tag">' + m + '</span>'; });
+    html += '</div>';
+  }
+  if (d.lien) html += '<div class="lien-box"><a href="' + d.lien + '" target="_blank">' + d.lien + '</a></div>';
+  html += '<div class="section-title" style="margin-top:10px">Frais &amp; délais</div>';
+  if (d.ppa_frais && d.ppa_frais !== '—') html += '<div class="row"><span class="row-label">Frais versement (PPA)</span><span class="row-val">' + d.ppa_frais + '</span></div>';
+  if (d.ppa_delai && d.ppa_delai !== '—') html += '<div class="row"><span class="row-label">Délai annulation/report</span><span class="row-val">' + d.ppa_delai + '</span></div>';
+  if (d.nsf && d.nsf !== '—') html += '<div class="row"><span class="row-label">Frais NSF</span><span class="row-val">' + d.nsf + '</span></div>';
+  if (d.reprise && d.reprise !== '—') html += '<div class="row"><span class="row-label">Reprise suite NSF</span><span class="row-val">' + d.reprise + '</span></div>';
+  if (d.remise && d.remise !== '—') html += '<div class="row"><span class="row-label">Remise en vigueur</span><span class="row-val">' + d.remise + '</span></div>';
+  if (d.hon_agence || d.hon_directe) {
+    html += '<div class="section-title">Frais honoraires</div><div class="honoraires">';
+    if (d.hon_agence) html += '<div class="hon-box"><div class="hon-label">Agence</div><div class="hon-rows">' + d.hon_agence.replace(/\n/g, '<br>') + '</div></div>';
+    if (d.hon_directe) html += '<div class="hon-box"><div class="hon-label">Directe</div><div class="hon-rows">' + d.hon_directe.replace(/\n/g, '<br>') + '</div></div>';
+    html += '</div>';
+  }
+  if (d.note) html += '<div class="note">⚠️ ' + d.note + '</div>';
+  return html;
+}
+
+function render() {
+  var q = document.getElementById('search').value.toLowerCase();
+  var filtered = assureurs.filter(function(a) {
+    var matchQ = a.nom.toLowerCase().indexOf(q) !== -1;
+    var matchF = currentFilter === 'all' || a.type.indexOf(currentFilter) !== -1;
+    return matchQ && matchF;
+  });
+  document.getElementById('count').textContent = filtered.length + ' assureur' + (filtered.length > 1 ? 's' : '') + ' affiché' + (filtered.length > 1 ? 's' : '');
+  var grid = document.getElementById('grid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="no-results">Aucun assureur trouvé.</div>';
+    return;
+  }
+  var hasBoth, preview;
+  grid.innerHTML = filtered.map(function(a) {
+    hasBoth = a.type.indexOf('perso') !== -1 && a.type.indexOf('comm') !== -1 && a.comm && a.comm.methodes;
+    preview = ((a.perso || a.comm) ? ((a.perso || a.comm).methodes || []) : []).slice(0, 2).join(', ');
+    return '<div class="card" onclick="this.classList.toggle(\'open\')">' +
+      '<div class="card-header">' +
+        '<span class="card-name">' + a.nom + '</span>' +
+        '<div style="display:flex;align-items:center;gap:8px">' + getBadge(a) + '<span class="chevron">▼</span></div>' +
+      '</div>' +
+      '<div class="card-preview">' + preview + ((a.perso || a.comm) && ((a.perso || a.comm).methodes || []).length > 2 ? '...' : '') + '</div>' +
+      '<div class="card-body">' +
+        (a.perso ? renderData(a.perso, hasBoth ? 'Ligne personnelle' : null) : '') +
+        (hasBoth ? renderData(a.comm, 'Ligne commerciale') : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
